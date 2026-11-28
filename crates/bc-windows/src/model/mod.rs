@@ -4,6 +4,7 @@
 
 pub mod command;
 pub mod custom_size;
+pub mod file_format;
 pub mod geom;
 pub mod layout;
 pub(crate) mod library;
@@ -11,6 +12,7 @@ pub mod memory;
 pub mod placement;
 pub mod room;
 pub mod store_file;
+pub mod switcher;
 
 #[cfg(test)]
 mod tests;

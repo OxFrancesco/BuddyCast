@@ -8,8 +8,11 @@
 
 use bc_launcher::model::command_catalog::command_for;
 use bc_launcher::model::command_id::CommandID;
+use bc_launcher::model::index::Slice;
 use bc_launcher::service::AppIndex;
 use bc_launcher::{Entry, Kind, Section as RankedSection};
+use bc_windows::model::command::catalog as window_catalog;
+use bc_windows::service::{Hyprland, Options as WindowOptions, WindowMover};
 
 use crate::icons;
 use crate::palette::{Activation, Row, RowIcon, Section, Source};
@@ -17,10 +20,45 @@ use crate::theme::IconTint;
 
 pub struct LauncherSource {
     index: AppIndex,
+    /// `None` outside Hyprland, where window commands stay out of the index.
+    windows: Option<WindowMover<Hyprland>>,
 }
 
 impl LauncherSource {
-    pub fn new() -> Self { Self { index: AppIndex::open() } }
+    pub fn new() -> Self {
+        let index = AppIndex::open();
+        let windows = Hyprland::connect().ok().map(WindowMover::new);
+        if windows.is_some() {
+            index.set_slice(Slice::WindowCommands, window_entries());
+        }
+        Self { index, windows }
+    }
+}
+
+/// Every window command as a launcher entry, as Tinycast's `WindowCommandCatalog` publishes them.
+fn window_entries() -> Vec<Entry> {
+    window_catalog::all()
+        .into_iter()
+        .map(|command| {
+            let mut entry = Entry::new(command.entry_id(), command.name, Kind::WindowCommand);
+            entry.symbol_name = Some(command.symbol.to_string());
+            entry
+        })
+        .collect()
+}
+
+/// The tile tint each kind takes from its Settings tab, as Tinycast's `iconSource`.
+fn kind_tint(kind: Kind) -> IconTint {
+    match kind {
+        Kind::WindowCommand | Kind::WindowLayout | Kind::WindowRoom => IconTint::Mint,
+        Kind::Quicklink => IconTint::Blue,
+        Kind::Snippet => IconTint::Brown,
+        Kind::CustomCommand => IconTint::Graphite,
+        Kind::SystemAction => IconTint::Orange,
+        Kind::QuickAction => IconTint::Indigo,
+        Kind::Meeting => IconTint::Red,
+        _ => IconTint::Gray,
+    }
 }
 
 fn section_title(section: RankedSection) -> String {
@@ -105,6 +143,10 @@ fn row_icon(entry: &Entry) -> RowIcon {
         let (glyph, tint) = command_glyph(command);
         return RowIcon::Tile { glyph, tint };
     }
+    if entry.kind.descriptor().is_symbol_icon {
+        let symbol = entry.symbol_name.as_deref().unwrap_or("questionmark");
+        return RowIcon::Tile { glyph: crate::symbols::lucide(symbol), tint: kind_tint(entry.kind) };
+    }
     match &entry.icon {
         Some(icon) => {
             // A themed name falls back to the app id, the convention most icon themes follow.
@@ -165,6 +207,16 @@ impl Source for LauncherSource {
                     Activation::Stay
                 }
             },
+            Kind::WindowCommand => {
+                let Some(mover) = self.windows.as_mut() else { return Activation::Stay };
+                let Some(command) = window_catalog::command_for_entry_id(&entry.id) else { return Activation::Stay };
+                self.index.record_launch(&entry, Some(query).filter(|q| !q.is_empty()));
+                // The palette is a layer surface, so the window it acts on keeps Hyprland's focus.
+                if let Err(err) = mover.perform(command.id, WindowOptions::default()) {
+                    eprintln!("buddycast: {}: {err}", command.name);
+                }
+                Activation::Hide
+            }
             // Other kinds arrive with their features.
             _ => Activation::Stay,
         }

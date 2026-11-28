@@ -12,6 +12,7 @@ mod features;
 mod icons;
 mod ipc;
 mod palette;
+mod symbols;
 mod theme;
 
 use rune::{Align, App, AppSpec, KeyPolicy, OverlayOptions, OverlaySpec, ScreenEdge, DisplayTarget};

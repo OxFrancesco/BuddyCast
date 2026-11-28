@@ -8,3 +8,4 @@ license.workspace = true
 rune = { workspace = true, default-features = true }
 bc-core = { path = "../crates/bc-core" }
 bc-launcher = { path = "../crates/bc-launcher" }
+bc-windows = { path = "../crates/bc-windows" }

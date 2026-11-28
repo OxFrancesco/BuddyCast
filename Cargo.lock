@@ -545,6 +545,7 @@ version = "0.1.0"
 dependencies = [
  "bc-core",
  "bc-launcher",
+ "bc-windows",
  "rune",
 ]
 
