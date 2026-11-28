@@ -1,0 +1,17 @@
+[package]
+name = "bc-launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bc-core = { path = "../bc-core" }
+deunicode = "1"
+libc = "0.2"
+notify = { version = "8", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tempfile = "3"

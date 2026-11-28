@@ -1,0 +1,5 @@
+/target
+/resources
+*.png
+!assets/**/*.png
+!docs/**/*.png
